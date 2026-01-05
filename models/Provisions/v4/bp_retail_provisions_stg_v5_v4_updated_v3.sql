@@ -34,95 +34,6 @@ from  {{ source('public', 'mmbr_repayment') }}
 group by 1
 )
 
-, forbearance_last_year as (
-select distinct 
-instrument_id
-from {{ ref('bp_forbearance_m_v2_v2') }} f 
-where f.credit_creation_date::date between date_add('month', -12
-                                                    , last_day(date_add('month', -1, last_day(getdate())))
-                                                    ) and last_day(date_add('month', -1, last_day(getdate())))
-      and f.reportdate = last_day(date_add('month', -1, last_day(getdate())))
-
-)
-
-, latest_default_during_forbearance as (
-select 
-c.user_id 
---, c.instrument_id 
-, max(c.reportdate::date) as default_during_forbearance_date
-from (
-   select 
-   instrument_id 
-   , user_id
-   , reportdate 
-   , is_default
-   from credit_risk_playground.bp_retail_provisions_stg_v5_pre_updated   -- from May 2024
-   where reportdate::date <= '2025-04-30'::date  
-
-   union all 
-
-   select 
-   instrument_id 
-   , user_id
-   , reportdate 
-   , is_default
-   from credit_risk_playground.bp_retail_provisions_stg_v5_pre_updated_ik  
-   where reportdate::date > '2025-04-30'::date  AND reportdate::date <=  '2025-05-31'::date
-
-   union all 
-
-
-   select 
-   instrument_id 
-   , user_id
-   , reportdate 
-   , is_default
-   from credit_risk_playground.bp_retail_provisions_stg_v5_pre_updated_v2
-   where reportdate::date > '2025-05-31'::date 
-) c --{{ ref('bp_retail_provisions_stg_v5_pre_updated_v2') }} c 
-left join {{ ref('bp_forbearance_m_v2_v2') }} f on c.instrument_id = f.instrument_id and c.reportdate::date = f.reportdate::date
-where (c.is_default = 1) and (f.instrument_id is not null)
-group by 1
-)
-
-, default_last_12_months as (
-select 
-c.user_id 
---, c.instrument_id 
-, max(c.reportdate::date) as last_default_date
-from (
-   select 
-   instrument_id 
-   , user_id
-   , reportdate 
-   , is_default
-   from credit_risk_playground.bp_retail_provisions_stg_v5_pre_updated   -- from May 2024
-   where reportdate::date <= '2025-04-30'::date  
-
-   union all 
-
-   select 
-   instrument_id 
-   , user_id
-   , reportdate 
-   , is_default
-   from credit_risk_playground.bp_retail_provisions_stg_v5_pre_updated_ik  
-   where reportdate::date > '2025-04-30'::date  AND reportdate::date <=  '2025-05-31'::date
-
-   union all 
-
-
-   select 
-   instrument_id 
-   , user_id
-   , reportdate 
-   , is_default
-   from credit_risk_playground.bp_retail_provisions_stg_v5_pre_updated_v2
-   where reportdate::date > '2025-05-31'::date 
-) c 
-where (c.is_default = 1) 
-group by 1
-)
 
 , total as (
 select distinct
@@ -162,8 +73,8 @@ c.user_id
 , c.schufa_insolvency
 , c.rep_plan_user
 
-, case when (df.user_id is not null) 
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 1
+, case when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 1
        else c.is_default end as is_default
 
 
@@ -245,41 +156,41 @@ c.user_id
 
 -- Final PD and rating (PIT)
 
-, case when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 1 
+, case when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 1
        else c.PD end as PD
 
 -- PD scenarios 
 
 -- down
 
-, case when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 1 
+, case when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 1
        else c.PD_down end as PD_down
 
 -- neu
 
-, case when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 1 
+, case when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 1
        else c.PD_neu end as PD_neu
 
 -- up 
 
-, case when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 1 
+, case when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 1 
        else c.PD_up end as PD_up
 
 
-, case when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 1 
+, case when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 1
        else c.PD_scen_weighted end as PD_scen_weighted
 
 
 -- Final Rating
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then '19'
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then '19' 
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then '19' 
        when c.dpd > 90 then '18'
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then '18'
@@ -316,8 +227,8 @@ c.user_id
 -- down
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then '19'
-when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then '19'
+when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then '19'
        when c.dpd > 90 then '18'
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then '18'
@@ -352,8 +263,8 @@ when (df.user_id is not null)
 -- neu
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then '19'
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then '19'
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then '19'
        when c.dpd > 90 then '18'
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then '18'
@@ -389,8 +300,8 @@ when (df.user_id is not null)
 -- up 
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then '19'
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then '19'
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then '19'
        when c.dpd > 90 then '18'
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then '18'
@@ -425,8 +336,8 @@ when (df.user_id is not null)
 -- scneraios-weighted 
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then '19'
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then '19'
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then '19'
        when c.dpd > 90 then '18'
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then '18'
@@ -461,8 +372,8 @@ when (df.user_id is not null)
 -- Final Rating date
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then last_day(date_add('month', -1, last_day(getdate())))
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then last_day(date_add('month', -1, last_day(getdate())))
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then last_day(date_add('month', -1, last_day(getdate())))
        when c.dpd > 90 then last_day(date_add('month', -1, last_day(getdate())))
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then last_day(date_add('month', -1, last_day(getdate())))
@@ -499,8 +410,8 @@ when (df.user_id is not null)
 -- Final rating source
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then 'default_flag'
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 'default_flag_fbe'
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 'default_flag_fbe'
        when c.dpd > 90 then 'default_flag'
        when max(case when c.product_flag in ('RP_2') then 1 else 0 end) over(partition by c.user_id) = 1 then
               case when c.dpd > 90 then 'default_flag'
@@ -580,7 +491,8 @@ when (df.user_id is not null)
 -- 12. LGD 
 
 , CASE
-    WHEN c.is_default = 1 
+    WHEN (c.is_default = 1 or fb.fbe_classification = 'FBE Non-Performing')
+             
          AND GREATEST(
                 COALESCE(c.credit_creation_date, DATE '0001-01-01'),
                 COALESCE(
@@ -730,10 +642,12 @@ end as LGD
 
 , case when fb.instrument_id is not null then true else false end as forbearance_flag
 , case when fb.instrument_id is not null then fb.forbearance_reason else 'no_forbearance' end as forbearance_reason
+, fb.fbe_classification
+, fb.cure_start_date_reason
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then 3
-       when (df.user_id is not null) 
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 3
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 3
        when c.dpd > 90 then 3
        when c.dpd > 30 then 2
        when CurrentRating in ('15','16','17') then 2 
@@ -764,7 +678,9 @@ end as LGD
 
        when InitialPD_lifetime <> 0 and PD_lifetime / InitialPD_lifetime > 3 then 2 -- add loans!
 
-       when fly.instrument_id is not null then 2 
+       when fb.fbe_classification = 'FBE Performing' then 2 
+
+       when fb.fbe_classification in ('Performing','Performing - repaid') then 1
 
        -- Other portfolio - Stage_1 
 
@@ -772,8 +688,8 @@ end as LGD
        end Stage
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then 3
-       when (df.user_id is not null) 
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 3
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 3
        when c.dpd > 90 then 3
        when c.dpd > 30 then 2
        when CurrentRating in ('15','16','17') then 2 
@@ -804,7 +720,9 @@ end as LGD
 
        when InitialPD_lifetime <> 0 and PD_lifetime_scenarios / InitialPD_lifetime > 3 then 2 -- add loans!
 
-       when fly.instrument_id is not null then 2 
+       when fb.fbe_classification = 'FBE Performing' then 2 
+
+       when fb.fbe_classification in ('Performing','Performing - repaid') then 1
 
        -- Other portfolio - Stage_1 
 
@@ -813,8 +731,8 @@ end as LGD
 
 
 , case when d.user_id is not null or ins.user_id is not null or sch.user_id is not null then 'default_via_dunning_insolvency'
-       when (df.user_id is not null) 
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 'default_via_fbe'
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 'default_via_fbe'
        when c.dpd > 90 then 'default_via_dpd'
        
        when c.dpd > 30 then 'dpd_30+'
@@ -846,7 +764,9 @@ end as LGD
        -- significant increase in PD
        when InitialPD_lifetime <> 0  and PD_lifetime_scenarios / InitialPD_lifetime > 3 then '200+%_pd_increase' -- double check 
 
-       when fly.instrument_id is not null then 'Forbearance'
+       when fb.fbe_classification = 'FBE Performing' then 'Forbearance'
+
+       when fb.fbe_classification in ('Performing','Performing - repaid') then 'Stage_1'
 
        else 'Stage_1'
        end Stage_scenarios_description 
@@ -965,7 +885,7 @@ end as LGD
 , case when c.is_default = 1 then 'J' else 'N' end as "AUSFL"
 
 , CASE
-    WHEN c.is_default = 1 THEN
+    WHEN c.is_default = 1  THEN
         GREATEST(
             COALESCE(c.credit_creation_date, DATE '0001-01-01'),
             COALESCE(
@@ -984,8 +904,8 @@ END AS "DXAUD"
 , case when sch.user_id is not null then 'J'  -- debtor applies for insolvency
        when ins.user_id is not null then 'I'  -- institution aplies for debtor insolvency
        when d.user_id is not null then 'K' -- TBD with Anja, here - OD cancellation & forbearance (should be here?)
-       when (df.user_id is not null)
-            and (c.reportdate::date between df.default_during_forbearance_date::date and date_add('month', 12, df.default_during_forbearance_date::date)) then 'K'
+       when (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing' then 'K'
        when c.dpd > 90 then 'C'
        when c.PD > 0.04 then 'B'
        else 'A' end "RISGR"
@@ -1000,10 +920,9 @@ END AS "DXAUD"
           COALESCE(GREATEST(c.credit_creation_date, ins.internal_insolvency_date), ins.internal_insolvency_date)
       WHEN sch.user_id IS NOT NULL THEN 
           COALESCE(GREATEST(c.credit_creation_date, c.schufa_rating_date), c.schufa_rating_date)
-      WHEN df.user_id IS NOT NULL
-           AND c.reportdate::date BETWEEN df.default_during_forbearance_date::date 
-                                     AND date_add('month', 12, df.default_during_forbearance_date::date)
-      THEN COALESCE(GREATEST(c.credit_creation_date, df.default_during_forbearance_date::date), df.default_during_forbearance_date::date)
+      WHEN (fb.instrument_id is not null) 
+            and fb.fbe_classification = 'FBE Non-Performing'
+      THEN COALESCE(GREATEST(c.credit_creation_date, fb.last_default_date::date), fb.last_default_date::date)
       WHEN c.dpd > 90 THEN 
           COALESCE(GREATEST(c.credit_creation_date, date_add('day', 90, c.start_in_arrears)), date_add('day', 90, c.start_in_arrears))
   END AS "DXNPE"
@@ -1013,13 +932,14 @@ END AS "DXAUD"
 
 , case when fb.instrument_id is not null then 3290 end as "FBSFI"
 
-, case when Stage_scenarios = 1 then 5020 
-       when Stage_scenarios = 2 then 5021 
-       when Stage_scenarios = 3 then 5022 end "IMSFI"
+, case when Stage_scenarios = 1 then 1808 
+       when Stage_scenarios = 2 then 1806 
+       when Stage_scenarios = 3 then 1806 end "IMSFI"
 
 , case when is_default = 1 then 3292
+       when  fb.fbe_classification = 'FBE Non-Performing' then 3292
        when is_default = 0 
-            and ld.last_default_date::date between date_add('month', -12, c.reportdate::date) and c.reportdate::date
+            and fb.fbe_classification in ('FBE Performing')
             then 3294
        else 3293 end "PFSFI"
 
@@ -1068,10 +988,7 @@ left join {{ ref('bp_garnishment_m_v2') }} g on g.user_id = c.user_id
 left join {{ ref('bp_social_benefits_v2_m_v2') }} sb on sb.user_id = c.user_id and sb.reporting_date::date = c.reportdate::date
 left join {{ ref('bp_p_accounts_v2') }} pa on pa.user_id = c.user_id and last_day(date_add('month', -1, last_day(getdate()))) between pa.rev_timestamp and pa.end_timestamp
 left join {{ ref('bp_hrc_m_v2') }} hrc on c.user_id = hrc.user_id and c.reportdate::date = hrc.reporting_date::date
-left join forbearance_last_year fly on fly.instrument_id = c.instrument_id 
-left join {{ ref('bp_forbearance_m_v2_v2') }} fb on fb.instrument_id = c.instrument_id and c.reportdate::date = fb.reportdate::date
-left join latest_default_during_forbearance df on df.user_id = c.user_id
-left join default_last_12_months ld on ld.user_id = c.user_id
+left join {{ ref('bp_forbearance_classification_m') }} fb on fb.instrument_id = c.instrument_id and c.reportdate::date = fb.reportdate::date
 where c.reportdate::date = last_day(date_add('month', -1, last_day(getdate())))
 order by 1
 )
