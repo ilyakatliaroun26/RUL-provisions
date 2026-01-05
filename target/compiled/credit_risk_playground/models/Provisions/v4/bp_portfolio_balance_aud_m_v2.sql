@@ -87,6 +87,46 @@ overdraft_gl_accounts as (
             ) <> 0
 )
 
+, freelancer_gl_accounts as (
+        select
+            cl.user_id
+            , s.encoded_key
+            , last_day(
+                    date_add('month'
+                            , -1
+                            , last_day(getdate())
+                            )
+                    ) as reporting_date
+            , 'Freelancer account' as  product
+            , sum(
+                case
+                    when glje."type" = 'CREDIT' then glje.amount * (-1)
+                    when glje."type" = 'DEBIT' then glje.amount
+                end
+            ) as balance
+        from mmbr_gl_account as gla
+        inner join mmbr_gl_journal_entry as glje
+            on gla.encoded_key = glje.glaccount_encodedkey_oid
+        inner join mmbr_savings_account s on glje.account_key = s.encoded_key 
+                                                                        and s.account_type = 'CURRENT_ACCOUNT'
+		inner join mmbr_savings_product p on s.product_type_key = p.encoded_key
+		inner join dbt.mmbr_user_match cl 
+		            on cl.mmbr_client_key = s.account_holder_key and cl.is_current = true
+        where p.name like '%Freelancer%' and gla.gl_code = '104.00.00' and glje.entry_date::date <= last_day(
+                                                                            date_add('month'
+                                                                                    , -1
+                                                                                    , last_day(getdate())
+                                                                                    )
+                                                                            )
+        group by 1,2,3,4
+        having sum(
+                case
+                    when glje."type" = 'CREDIT' then glje.amount * (-1)
+                    when glje."type" = 'DEBIT' then glje.amount
+                end
+            ) <> 0
+        )
+
 , total as (
 select distinct 
         user_id 
@@ -112,7 +152,23 @@ select distinct
         , balance 
         , getdate() as etl_updated
 from loan_balance
-)
+
+union all 
+
+select distinct 
+        user_id 
+        , encoded_key 
+        , last_day(
+                    date_add('month'
+                            , -1
+                            , last_day(getdate())
+                            )
+                            ) as reporting_date
+        , product
+        , balance 
+        , getdate() as etl_updated
+from freelancer_gl_accounts
+) 
 
 select distinct
 user_id 

@@ -1,4 +1,3 @@
-
 {{
   config(
     materialized = "incremental",
@@ -18,9 +17,9 @@ bp_portfolio_customers_aud_m_v2 +
 bp_overdue_amt_aud_m  (is not used anymore) +
 bp_arrears_reg_aud  (use dbt.bp_arrears_reg_aud instead) 
 bp_overdraft_split_m_v2 +
-bp_monitoring_pd_supermodel_v2_m_v2 
-bp_credit_bureau_rating_m_v2  
-bp_default_dunning_m_v2 
+bp_monitoring_pd_supermodel_v2_m_v2
+bp_credit_bureau_rating_m_v2
+bp_default_dunning_m_v2
 bp_default_internal_insolvency_v2_m_v2
 bp_default_credit_bureau_insolvency_max_date_v2 (first drop) +
 bp_default_credit_bureau_insolvency_rmd_v2 (first drop) +
@@ -34,10 +33,11 @@ bp_social_benefits_v2_m_v2 +
 bp_garnishment_m_v2
 bp_application_pd_supermodel_m_v2 +
 bp_application_pd_supermodel_m_ad_v2 +
-bp_retail_provisions_stg_v5_pre_updated_v2 +
+bp_retail_provisions_stg_v5_pre_updated_v3 +
 bp_forbearance_m_v2_v2
-bp_retail_provisions_stg_v5_v4_updated_v2 +
-bp_retail_provisions_m
+bp_forbearance_classification_m_v2
+bp_retail_provisions_stg_v5_v4_updated_v3 +
+bp_retail_provisions_m_v2
 */
 
 -- dbt run --full-refresh --select bp_retail_provisions_m_v3 (first time)
@@ -270,7 +270,7 @@ user_id
 , tpdfi
 
 
-from {{ ref('bp_retail_provisions_stg_v5_v4_updated_v2') }} 
+from {{ ref('bp_retail_provisions_stg_v5_v4_updated_v3') }} 
 where ReportDate::date = last_day(
                             date_add('month'
                                     , -1

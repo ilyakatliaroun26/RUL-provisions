@@ -58,6 +58,7 @@ c.user_id
        when mll.OD_type = 'Arranged Overdraft' and rp.user_id is not null then 'RP_1'
        when c.user_id  = 'b8d7ad25-1ca4-49c0-a188-0cfd280816a7' then 'Unarranged Overdraft'
        when coalesce(p.amount_cents,0) > 0 then 'Arranged Overdraft'
+       when o.product = 'Freelancer account' then 'Unarranged Overdraft FA'
        when mll.user_id is not null then mll.OD_type
        when o.user_id is not null and o.product = 'Installment Loans'then 'TBIL'
        when o.user_id is not null and o.product = 'Consumer Credit'then 'CC'
@@ -68,6 +69,7 @@ c.user_id
        when mll.OD_type = 'Arranged Overdraft' and rp.user_id is not null then 'Arranged Overdraft'
        when c.user_id  = 'b8d7ad25-1ca4-49c0-a188-0cfd280816a7' then 'Unarranged Overdraft'
        when coalesce(p.amount_cents,0) > 0 then 'Arranged Overdraft'
+       when o.product = 'Freelancer account' then 'Unarranged Overdraft'
        when mll.user_id is not null then mll.OD_type
        when o.user_id is not null and o.product = 'Installment Loans'then 'TBIL'
        when o.user_id is not null and o.product = 'Consumer Credit'then 'CC'

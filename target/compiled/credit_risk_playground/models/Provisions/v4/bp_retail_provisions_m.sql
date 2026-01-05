@@ -274,7 +274,7 @@ user_id
 , ECL_Off_scen_weighted as ECL_Off
 
 
-from "n26"."credit_risk_playground"."bp_retail_provisions_stg_v5_v4_updated_v2" 
+from "n26"."credit_risk_playground"."bp_retail_provisions_stg_v5_v4_updated_v3" 
 where ReportDate::date = last_day(
                             date_add('month'
                                     , -1

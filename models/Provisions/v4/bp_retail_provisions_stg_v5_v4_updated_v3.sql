@@ -988,7 +988,7 @@ left join {{ ref('bp_garnishment_m_v2') }} g on g.user_id = c.user_id
 left join {{ ref('bp_social_benefits_v2_m_v2') }} sb on sb.user_id = c.user_id and sb.reporting_date::date = c.reportdate::date
 left join {{ ref('bp_p_accounts_v2') }} pa on pa.user_id = c.user_id and last_day(date_add('month', -1, last_day(getdate()))) between pa.rev_timestamp and pa.end_timestamp
 left join {{ ref('bp_hrc_m_v2') }} hrc on c.user_id = hrc.user_id and c.reportdate::date = hrc.reporting_date::date
-left join {{ ref('bp_forbearance_classification_m') }} fb on fb.instrument_id = c.instrument_id and c.reportdate::date = fb.reportdate::date
+left join {{ ref('bp_forbearance_classification_m_v2') }} fb on fb.instrument_id = c.instrument_id and c.reportdate::date = fb.reportdate::date
 where c.reportdate::date = last_day(date_add('month', -1, last_day(getdate())))
 order by 1
 )

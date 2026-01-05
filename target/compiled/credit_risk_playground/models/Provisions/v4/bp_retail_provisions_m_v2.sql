@@ -3,35 +3,37 @@
 /*
 Models to run
 
-bp_portfolio_balance_aud_m_v2
-bp_overdraft_limit_periods_v2 (first drop then create again)
-bp_portfolio_customers_aud_m_v2
-bp_overdue_amt_aud_m_v2 (first drop)
-bp_arrears_reg_aud_v2 (first drop)
-bp_overdraft_split_m_v2 
-bp_monitoring_pd_supermodel_m_v2
-bp_macroeconomic_scenarios_supermodel_updated_v2
-bp_supermodel_pd_pit_m_updated_v2
+bp_portfolio_balance_aud_m_v2 +
+bp_overdraft_limit_periods_v2   (first drop then create again) +
+bp_portfolio_customers_aud_m_v2 + 
+bp_overdue_amt_aud_m  (is not used anymore) +
+bp_arrears_reg_aud  (use dbt.bp_arrears_reg_aud instead) 
+bp_overdraft_split_m_v2 +
+bp_monitoring_pd_supermodel_v2_m_v2
 bp_credit_bureau_rating_m_v2
 bp_default_dunning_m_v2
-bp_default_internal_insolvency_m_v2
-bp_default_credit_bureau_insolvency_max_date_v2 (first drop) 
-bp_default_credit_bureau_insolvency_rmd_v2 (first drop) 
-bp_default_credit_bureau_insolvency_me_v2 (first drop) 
-bp_default_credit_bureau_insolvency_v3_m_v2
-bp_repayment_plan_ph1_m_v2
-bp_loan_contract_information_m_v2
-bp_p_accounts_v2 (first drop)
-bp_hrc_m_v2
-bp_social_benefits_m_v2
-bp_application_pd_supermodel_m_v2
-bp_application_pd_supermodel_m_ad_v2
-bp_retail_provisions_stg_v5_pre_updated_v2
-bp_retail_provisions_stg_v5_updated_v2
+bp_default_internal_insolvency_v2_m_v2
+bp_default_credit_bureau_insolvency_max_date_v2 (first drop) +
+bp_default_credit_bureau_insolvency_rmd_v2 (first drop) +
+bp_default_credit_bureau_insolvency_me_v2 (first drop) +
+bp_default_credit_bureau_insolvency_v3_m_v2 +
+bp_repayment_plan_ph1_m_v2 +
+bp_loan_contract_information_m_v2 +
+bp_p_accounts_v2 (first drop) +
+bp_hrc_m_v2 +
+bp_social_benefits_v2_m_v2 +
+bp_garnishment_m_v2
+bp_application_pd_supermodel_m_v2 +
+bp_application_pd_supermodel_m_ad_v2 +
+bp_retail_provisions_stg_v5_pre_updated_v3 +
+bp_forbearance_m_v2_v2
+bp_forbearance_classification_m_v2
+bp_retail_provisions_stg_v5_v4_updated_v3 +
 bp_retail_provisions_m_v2
 */
 
-
+-- dbt run --full-refresh --select bp_retail_provisions_m_v3 (first time)
+-- dbt run --select bp_retail_provisions_m_v3 (other runs)
 
 with 
 
@@ -108,6 +110,12 @@ user_id
 
 -- , coalesce(lo.exposures_loan,0) as loan_exposures
 
+-- forbearance 
+, forbearance_flag
+, forbearance_reason
+, fbe_classification
+, cure_start_date_reason
+
 -- 9. PD
 
 -- Available Lisbon 2 PD
@@ -164,35 +172,7 @@ user_id
 
 -- 12. LGD 
 
-, case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 500.22 then 0.461767::float
-     when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 2751.38 then 0.521929::float
-     when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 5992.30 then 0.552278::float
-     when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) >= 5992.30 then 0.71094::float
-     when product_flag in ('TBIL') and country = 'DEU' and sum(case when product_flag in ('TBIL') and country = 'DEU' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 102.50 then 0.287018::float
-     when product_flag in ('TBIL') and country = 'DEU' and sum(case when product_flag in ('TBIL') and country = 'DEU' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 240.50 then 0.368662::float
-     when product_flag in ('TBIL') and country = 'DEU' and sum(case when product_flag in ('TBIL') and country = 'DEU' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 526.00 then 0.443474::float
-     when product_flag in ('TBIL') and country = 'DEU' and sum(case when product_flag in ('TBIL') and country = 'DEU' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) >= 526.00 then 0.520718::float
-     when product_flag in ('TBIL') and country = 'FRA' and sum(case when product_flag in ('TBIL') and country = 'FRA' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 43.50 then 0.840663::float
-     when product_flag in ('TBIL') and country = 'FRA' and sum(case when product_flag in ('TBIL') and country = 'FRA' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 83.50 then 0.846696::float
-     when product_flag in ('TBIL') and country = 'FRA' and sum(case when product_flag in ('TBIL') and country = 'FRA' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 123.50 then 0.878149::float
-     when product_flag in ('TBIL') and country = 'FRA' and sum(case when product_flag in ('TBIL') and country = 'FRA' then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) >= 123.50 then 0.924742::float
-     when product_flag in ('TBIL') and country in ('ESP', 'ITA') and sum(case when product_flag in ('TBIL') and country in ('ESP', 'ITA') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 61.50 then 0.865395::float
-     when product_flag in ('TBIL') and country in ('ESP', 'ITA') and sum(case when product_flag in ('TBIL') and country in ('ESP', 'ITA') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 124.00 then 0.90235::float
-     when product_flag in ('TBIL') and country in ('ESP', 'ITA') and sum(case when product_flag in ('TBIL') and country in ('ESP', 'ITA') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) >= 124.00 then 0.941614::float
-     when product_flag = 'CC' then 0.678207::float
-     when product_flag = 'TBIL' then 0.287018::float
-     when product_flag in ('Unarranged Overdraft') and country in ('AUT') then 0.81860::float
-     when product_flag in ('Unarranged Overdraft') and country in ('BEL') then 0.84210::float
-     when product_flag in ('Unarranged Overdraft') and country in ('DEU') then 0.77610::float
-     when product_flag in ('Unarranged Overdraft') and country in ('ESP') then 0.93170::float
-     when product_flag in ('Unarranged Overdraft') and country in ('FRA') then 0.87090::float
-     when product_flag in ('Unarranged Overdraft') and country in ('IRL') then 0.70410::float
-     when product_flag in ('Unarranged Overdraft') and country in ('ITA') then 0.84320::float
-     when product_flag in ('Unarranged Overdraft') and country in ('NLD') then 0.77300::float
-     when product_flag in ('Unarranged Overdraft') and country in ('POL') then 0.92630::float
-     when product_flag in ('Unarranged Overdraft') and country in ('PRT') then 0.83770::float
-     when product_flag in ('Unarranged Overdraft') then 0.9048::float
-     else 0.80000::float end as LGD
+, LGD
 
 -- 13. Finance
 
@@ -271,8 +251,18 @@ user_id
 
 , ECL_Off_scen_weighted as ECL_Off
 
+, ausfl
+, dxaud
+, risgr
+, dxnpe
+, dxfbe
+, cast(fbsfi as varchar) as fbsfi
+, cast(imsfi as varchar) as imsfi
+, pfsfi
+, tpdfi
 
-from "n26"."credit_risk_playground"."bp_retail_provisions_stg_v5_v4_updated_v2" 
+
+from "n26"."credit_risk_playground"."bp_retail_provisions_stg_v5_v4_updated_v3" 
 where ReportDate::date = last_day(
                             date_add('month'
                                     , -1
@@ -287,5 +277,3 @@ select *
 , getdate() as etl_updated
 , coalesce(instrument_id, '') || coalesce(etl_updated::varchar, '') as unique_key
 from total 
-
-where etl_updated > (select max(etl_updated) from "n26"."credit_risk_playground"."bp_retail_provisions_m_v2")
