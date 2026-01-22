@@ -10,7 +10,7 @@ credit_risk_playground:
       threads: 1
       type: redshift
       user: "{{ env_var('REDSHIFT_USER')}}"
-      statement_timeout: 0   # ← IMPORTANT (0 = no timeout)
+      statement_timeout: 0
       
 jaffle_shop:
   outputs:
@@ -23,7 +23,7 @@ jaffle_shop:
       threads: 1
       type: redshift
       user: ilya_katliarou_reader
-      statement_timeout: 0   # ← IMPORTANT (0 = no timeout)
+      statement_timeout: 0
   target: dev
 send_anonymous_usage_stats: false
 use_colors: false

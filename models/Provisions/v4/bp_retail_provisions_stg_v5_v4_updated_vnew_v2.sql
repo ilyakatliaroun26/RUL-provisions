@@ -547,18 +547,19 @@ when (df.user_id is not null)
             when utilization_pct >= 0.8 then ' > 80%' 
         end as usage
 
-, decode(usage,
+/*, decode(usage,
             '  <=20%', 0.3644,
             ' 20% to 40%', 0.6360,
             ' 40% to 60%', 0.7221,
             ' 60% to 80%', 0.8089,
-            ' > 80%', 1) as ccf
+            ' > 80%', 1) as ccf*/
+, cc.ccf
 
 , case when CurrentRating not in ('18', '19') 
             and c.product_flag in ('RP_1', 'Arranged Overdraft') then  
 
                 case when coalesce(c."Limit",0) <= coalesce(c.OD_exposures,0) then 0
-                     when usage not in (' > 80%') then (coalesce(c."Limit",0) -  coalesce(c.OD_exposures,0)) 
+                     when utilization_pct <= 1 then (coalesce(c."Limit",0) -  coalesce(c.OD_exposures,0)) 
                      else 0
                      end 
 
@@ -569,7 +570,7 @@ when (df.user_id is not null)
 , case when CurrentRating not in ('18', '19') 
             and c.product_flag in ('RP_1', 'Arranged Overdraft') then  
                 case when coalesce(c."Limit",0) <= coalesce(c.OD_exposures,0) then 0
-                     when usage not in (' > 80%') then ((coalesce(c."Limit",0) -  coalesce(c.OD_exposures,0)) * ccf )
+                     when  utilization_pct <= 1  then ((coalesce(c."Limit",0) -  coalesce(c.OD_exposures,0)) * cc.ccf )
                      else 0
                      end 
         else 0 end OffBalance_EAD -- only for off-balance exposures by finance request
@@ -1072,6 +1073,7 @@ left join forbearance_last_year fly on fly.instrument_id = c.instrument_id
 left join {{ ref('bp_forbearance_m_v2_v2') }} fb on fb.instrument_id = c.instrument_id and c.reportdate::date = fb.reportdate::date
 left join latest_default_during_forbearance df on df.user_id = c.user_id
 left join default_last_12_months ld on ld.user_id = c.user_id
+left join credit_risk_playground.bp_ccf_sample_test cc on cc.user_id = c.user_id
 where c.reportdate::date = last_day(date_add('month', -1, last_day(getdate())))
 order by 1
 )

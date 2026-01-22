@@ -161,11 +161,10 @@ user_id
 
 
 
-
-
 -- 12. LGD 
 
-, case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 500.22 then 0.461767::float
+, case --when dxaud::date < date_add('year', -3, reportdate)::date then 1.0::float
+     when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 500.22 then 0.461767::float
      when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 2751.38 then 0.521929::float
      when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) < 5992.30 then 0.552278::float
      when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') and sum(case when product_flag in ('Arranged Overdraft', 'RP_1', 'RP_2') then coalesce(OnBalance_EAD,0) else 0 end) over(partition by user_id) >= 5992.30 then 0.71094::float
@@ -275,7 +274,7 @@ user_id
 , ECL_Off_scen_weighted as ECL_Off
 
 
-from "n26"."credit_risk_playground"."bp_retail_provisions_stg_v5_v4_updated_v2" 
+from "n26"."credit_risk_playground"."bp_retail_provisions_stg_v5_v4_updated_v3" 
 where ReportDate::date = last_day(
                             date_add('month'
                                     , -1

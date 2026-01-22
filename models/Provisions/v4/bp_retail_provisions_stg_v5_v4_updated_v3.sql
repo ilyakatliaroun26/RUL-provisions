@@ -893,6 +893,8 @@ end as LGD
                     WHEN d.user_id IS NOT NULL THEN d.default_date
                     WHEN ins.user_id IS NOT NULL THEN ins.internal_insolvency_date
                     WHEN sch.user_id IS NOT NULL THEN c.schufa_rating_date
+                    WHEN (fb.instrument_id IS NOT NULL) 
+                         and fb.fbe_classification = 'FBE Non-Performing' THEN fb.last_default_date::date
                     WHEN c.dpd > 90 THEN date_add('day', 90, c.start_in_arrears)
                 END,
                 DATE '0001-01-01'
